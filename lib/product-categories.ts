@@ -1,0 +1,20 @@
+export const productCategories = [
+  "Bowls",
+  "Burgers",
+  "Pizza",
+  "Salads",
+  "Desserts",
+  "Drinks",
+  "Sides",
+  "African",
+  "Nigerian",
+  "Jollof Rice",
+  "Egusi Soup",
+  "Suya",
+  "Pounded Yam",
+  "Moi Moi",
+  "Akara",
+  "Ofada Rice",
+  "Pepper Soup",
+  "Chin Chin"
+] as const;

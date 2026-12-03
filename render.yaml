@@ -1,0 +1,76 @@
+# Render Blueprint for Winny / Savor
+# Dashboard: New > Blueprint > connect this repo
+# After the first API deploy, confirm NEXT_PUBLIC_API_URL matches the API host.
+
+services:
+  - type: web
+    name: winny-api
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install && npm run build:api && npm run db:push --workspace savor-api
+    startCommand: npm run start:render --workspace savor-api
+    healthCheckPath: /api/stores
+    disk:
+      name: winny-api-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        value: file:/var/data/savor.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        fromService:
+          name: winny-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PUBLIC_FRONTEND_URL
+        fromService:
+          name: winny-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: USDA_FDC_API_KEY
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: FLUTTERWAVE_SECRET_KEY
+        sync: false
+      - key: FLUTTERWAVE_WEBHOOK_SECRET_HASH
+        sync: false
+
+  - type: web
+    name: winny-web
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      # Baked in at build time. Change if you rename the API service.
+      - key: NEXT_PUBLIC_API_URL
+        value: https://winny-api.onrender.com/api

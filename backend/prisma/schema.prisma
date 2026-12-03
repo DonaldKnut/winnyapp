@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  VENDOR
+  DELIVERY_AGENT
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  PAYSTACK
+  FLUTTERWAVE
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+model User {
+  id                         String         @id @default(cuid())
+  name                       String
+  email                      String         @unique
+  passwordHash               String
+  emailVerified              Boolean        @default(true)
+  emailVerificationCodeHash  String?        @unique @map("emailVerificationTokenHash")
+  emailVerificationExpiresAt DateTime?
+  role                       UserRole       @default(CUSTOMER)
+  deliveryLatitude           Float?
+  deliveryLongitude          Float?
+  deliveryLocationUpdatedAt  DateTime?
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+  store                      Store?
+  orders                     Order[]        @relation("CustomerOrders")
+  deliveries                 Order[]        @relation("DeliveryAgentOrders")
+  reviews                    Review[]
+  orderMessages              OrderMessage[]
+  paymentAttempts            PaymentAttempt[]
+}
+
+model Store {
+  id             String    @id @default(cuid())
+  name           String
+  tagline        String
+  cuisine        String
+  description    String
+  location       String
+  currency       String    @default("USD")
+  whatsappNumber String?
+  latitude       Float?
+  longitude      Float?
+  isOpen         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  vendorId       String    @unique
+  vendor         User      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  products       Product[]
+  orders         Order[]
+  reviews        Review[]
+}
+
+model Product {
+  id          String           @id @default(cuid())
+  name        String
+  description String
+  price       Float
+  category    String
+  image       String
+  createdAt   DateTime         @default(now())
+  storeId     String
+  store       Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  variants    ProductVariant[]
+  orderItems  OrderItem[]
+
+  @@index([storeId])
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  name      String
+  price     Float
+  createdAt DateTime @default(now())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  status          OrderStatus    @default(PENDING)
+  customerName    String
+  deliveryAddress String
+  subtotal        Float
+  deliveryFee     Float          @default(3.5)
+  total           Float
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  customerId      String
+  customer        User           @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  deliveryAgentId String?
+  deliveryAgent   User?          @relation("DeliveryAgentOrders", fields: [deliveryAgentId], references: [id], onDelete: SetNull)
+  storeId         String
+  store           Store          @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+  review          Review?
+  messages        OrderMessage[]
+
+  @@index([storeId, status, createdAt])
+  @@index([customerId, createdAt])
+  @@index([deliveryAgentId, status])
+}
+
+model PaymentAttempt {
+  id              String          @id @default(cuid())
+  reference       String          @unique
+  provider        PaymentProvider
+  status          PaymentStatus   @default(PENDING)
+  amountMinor     Int
+  currency        String
+  customerName    String
+  deliveryAddress String
+  itemsJson       String
+  orderIdsJson    String          @default("[]")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  customerId      String
+  customer        User            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@index([status, updatedAt])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  name        String
+  variantName String?
+  unitPrice   Float
+  quantity    Int
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  rating     Int
+  comment    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  orderId    String   @unique
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   User     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  storeId    String
+  store      Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+}
+
+model OrderMessage {
+  id             String    @id @default(cuid())
+  body           String
+  createdAt      DateTime  @default(now())
+  orderId        String
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User      @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  customerReadAt DateTime?
+  vendorReadAt   DateTime?
+
+  @@index([orderId, createdAt])
+}

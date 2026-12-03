@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#416F4E"/>
+      <stop offset="1" stop-color="#244832"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFDF6"/>
+      <stop offset="1" stop-color="#E9DFC9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#F5F1E7"/>
+  <circle cx="512" cy="512" r="430" fill="url(#badge)"/>
+  <circle cx="512" cy="512" r="394" fill="none" stroke="#E8B36C" stroke-width="8" opacity=".8"/>
+  <path d="M512 500C468 431 460 365 512 302c53 63 45 129 0 198Z" fill="#E8B36C"/>
+  <path d="M492 500c-78-84-148-105-181-68-30 34 8 94 93 102 39 4 67-10 88-34Z" fill="#AFC795"/>
+  <path d="M532 500c78-84 148-105 181-68 30 34-8 94-93 102-39 4-67-10-88-34Z" fill="#D1DDB6"/>
+  <path d="M512 500v31M480 503l-42-34M544 503l42-34" fill="none" stroke="#416F4E" stroke-width="12" stroke-linecap="round"/>
+  <path d="M270 495c143 56 341 56 484 0l-51 170c-25 83-97 128-191 128s-166-45-191-128l-51-170Z" fill="url(#bowl)"/>
+  <path d="M270 495c143 56 341 56 484 0" fill="none" stroke="#E8B36C" stroke-width="20" stroke-linecap="round"/>
+  <path d="M357 680c52 39 105 58 155 58s103-19 155-58" fill="none" stroke="#D8C8A8" stroke-width="12" stroke-linecap="round"/>
+</svg>

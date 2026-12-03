@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "Savor",
+    "slug": "savor-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "savor",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.savor.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.savor.mobile",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F1E7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Savor to take food photos and scan barcodes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Savor to analyze a meal photo."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Savor to find nearby kitchens and share your delivery route."
+        }
+      ],
+      "expo-secure-store",
+      "expo-font"
+    ]
+  }
+}

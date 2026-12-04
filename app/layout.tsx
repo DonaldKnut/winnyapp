@@ -1,12 +1,7 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono } from "next/font/google";
 import { ToastProvider } from "@/app/components/toast-provider";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -14,17 +9,45 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Savor — Good food, good mood",
-  description: "Seasonal, feel-good food made from scratch and brought to your door.",
+  title: {
+    default: "Savor",
+    template: "%s · Savor"
+  },
+  description: "Seasonal, feel-good food from neighborhood kitchens, delivered with care.",
+  applicationName: "Savor",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Savor"
+  },
+  formatDetection: {
+    telephone: false
+  },
+  icons: {
+    icon: [{ url: "/icons/icon-192.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icons/icon-192.svg" }]
+  },
+  openGraph: {
+    title: "Savor",
+    description: "Seasonal, feel-good food from neighborhood kitchens, delivered with care.",
+    type: "website"
+  }
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f5f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f3a2c" }
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover"
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
+    <html lang="en" className={`${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col app-shell">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

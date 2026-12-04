@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "@/lib/api";
+import ConnectionNotice from "@/app/components/connection-notice";
 import { parseSavedCart, serializeSavedCart, type Cart, type CartDish } from "@/lib/cart-storage";
 import { productImageUrl } from "@/lib/product-image";
 import { productCartItems, type VendorStore } from "@/lib/vendor-store";
@@ -353,22 +354,38 @@ export default function CartPage() {
     }
   }
 
+  const connectionIssue = Boolean(
+    (storeError && /Can't reach Savor|not connected to the API|Failed to fetch/i.test(storeError)) ||
+    (error && /Can't reach Savor|not connected to the API|Failed to fetch/i.test(error))
+  );
+
   return (
     <main className="cart-page">
-      <header className="vendor-header cart-page-header">
+      <header className="app-topbar cart-page-header">
         <Link className="wordmark" href="/">savor<span className="wordmark-dot">.</span></Link>
-        <Link className="back-to-market" href="/">← Continue shopping</Link>
+        <nav className="app-topbar-nav" aria-label="Bag">
+          <Link href="/">Marketplace</Link>
+          <Link href="/account">Account</Link>
+        </nav>
       </header>
 
       <section className="cart-page-content">
         <div className="cart-page-title">
           <div className="eyebrow"><span className="eyebrow-line" /> YOUR GOOD STUFF</div>
           <h1>Your <em>bag.</em></h1>
-          <p>Review your food, save your bag for later, or head to checkout when you’re ready.</p>
+          <p>Review your food, clear anything unavailable, then checkout when you’re ready.</p>
         </div>
 
-        {error && <p className="vendor-alert cart-page-alert" role="alert">{error}</p>}
-        {storeError && <p className="vendor-alert cart-page-alert" role="alert">{storeError} Refresh the page to try again.</p>}
+        {connectionIssue ? (
+          <ConnectionNotice
+            message={storeError || error}
+            onRetry={() => window.location.reload()}
+          />
+        ) : null}
+        {error && !connectionIssue ? <p className="vendor-alert cart-page-alert" role="alert">{error}</p> : null}
+        {storeError && !connectionIssue ? (
+          <ConnectionNotice message={`${storeError} Menus could not be verified, so saved items may show as unavailable.`} onRetry={() => window.location.reload()} />
+        ) : null}
 
         {orderMessage ? (
           <section className="cart-page-success" role="status">
@@ -382,7 +399,7 @@ export default function CartPage() {
           <div className="cart-page-empty"><p>Loading your saved bag...</p></div>
         ) : cartItems.length === 0 ? (
           <div className="cart-page-empty">
-            <span aria-hidden="true">🥡</span>
+            <span aria-hidden="true">◇</span>
             <h2>Your bag is empty</h2>
             <p>Add a dish from a local kitchen and it’ll be ready here whenever you are.</p>
             <Link className="checkout-button cart-page-continue" href="/">Explore the menu <span>→</span></Link>
@@ -395,22 +412,41 @@ export default function CartPage() {
                 <span>{itemCount} {itemCount === 1 ? "item" : "items"}</span>
                 <button type="button" onClick={clearCart}>Clear bag</button>
               </div>
+              {unavailableItems.length > 0 ? (
+                <div className="cart-page-unavailable-banner">
+                  <p>{unavailableItems.length} item{unavailableItems.length === 1 ? "" : "s"} can’t be ordered right now{storeError ? " — usually because menus couldn’t be loaded" : ""}.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCart((current) => {
+                        const next = { ...current };
+                        for (const item of unavailableItems) delete next[String(item.dish.id)];
+                        return next;
+                      });
+                      setError("");
+                      setOrderMessage("");
+                    }}
+                  >
+                    Remove unavailable
+                  </button>
+                </div>
+              ) : null}
               {cartItems.map(({ dish, quantity }) => {
                 const unavailable = unavailableItems.some((item) => item.dish.id === dish.id);
                 return (
-                  <article className="cart-page-item" key={dish.id}>
+                  <article className={`cart-page-item${unavailable ? " is-unavailable" : ""}`} key={dish.id}>
                     <div className="cart-page-item-image" style={dish.image ? { backgroundImage: `url("${productImageUrl(dish.image)}")` } : undefined} />
                     <div className="cart-page-item-copy">
                       <span>{dish.storeName || "Saved menu item"}</span>
                       <h3>{dish.name}{dish.variantName ? ` · ${dish.variantName}` : ""}</h3>
                       <p>{dish.description}</p>
-                      {unavailable && <strong className="cart-page-unavailable">Currently unavailable · remove this item to check out</strong>}
+                      {unavailable ? <strong className="cart-page-unavailable">Currently unavailable · remove to check out</strong> : null}
                     </div>
                     <strong className="cart-page-item-price">{formatCurrency(dish.price * quantity, dish.currency ?? "USD")}</strong>
                     <div className="quantity-stepper" aria-label={`Quantity for ${dish.name}`}>
                       <button type="button" onClick={() => updateQuantity(String(dish.id), -1)} aria-label={`Remove one ${dish.name}`}>−</button>
                       <span>{quantity}</span>
-                      <button type="button" onClick={() => updateQuantity(String(dish.id), 1)} aria-label={`Add one ${dish.name}`}>+</button>
+                      <button type="button" disabled={unavailable} onClick={() => updateQuantity(String(dish.id), 1)} aria-label={`Add one ${dish.name}`}>+</button>
                     </div>
                   </article>
                 );

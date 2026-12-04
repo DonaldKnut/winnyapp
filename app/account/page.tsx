@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { API_BASE, ApiError, apiRequest } from "@/lib/api";
+import ConnectionNotice from "@/app/components/connection-notice";
 import OrderChat from "@/app/components/order-chat";
 import PromoCarousel from "@/app/components/promo-carousel";
 import { useToast } from "@/app/components/toast-provider";
@@ -285,17 +286,22 @@ export default function AccountPage() {
     }
   }
 
+  const connectionIssue = Boolean(error && (/Can't reach Savor|not connected to the API|Failed to fetch/i.test(error) || error.includes(API_BASE)));
+
   return (
     <main className="account-page">
-      <header className="vendor-header">
+      <header className="app-topbar">
         <Link className="wordmark" href="/">savor<span className="wordmark-dot">.</span></Link>
-        <Link className="back-to-market" href="/">← Back to the marketplace</Link>
+        <nav className="app-topbar-nav" aria-label="Account">
+          <Link href="/">Marketplace</Link>
+          <Link href="/cart">Bag</Link>
+        </nav>
       </header>
       <section className="account-layout">
         <div className="account-copy">
           <div className="eyebrow"><span className="eyebrow-line" /> YOUR SEAT AT THE TABLE</div>
           <h1>Good things<br />are better <em>together.</em></h1>
-          <p>Order something delicious, then follow every kitchen update from confirmation to delivery.</p>
+          <p>Create an account once, then follow every kitchen update from confirmation to delivery.</p>
           <div className="account-benefit-row">
             <span><Leaf size={16} /> Local kitchens</span>
             <span><ShieldCheck size={16} /> Thoughtful ingredients</span>
@@ -350,11 +356,26 @@ export default function AccountPage() {
             <>
               <div className="eyebrow"><span className="eyebrow-line" /> {mode === "register" ? "COME ON IN" : "GOOD TO HAVE YOU BACK"}</div>
               <h2>{mode === "register" ? "Create your account" : "Sign in to Savor"}</h2>
-              <p className="account-card-intro">Your next favorite meal is just around the corner.</p>
+              <p className="account-card-intro">A few details, then you’re ready to order from local kitchens.</p>
+              {connectionIssue && error ? (
+                <ConnectionNotice
+                  message={error}
+                  onRetry={() => window.location.reload()}
+                />
+              ) : null}
               <form className="vendor-form account-form" onSubmit={submit}>
-                {mode === "register" &&                 <label className="vendor-field-wide">Your name<input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Alex Morgan" /></label>}
-                <label className="vendor-field-wide">Email address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>
-                <label className="vendor-field-wide account-password-field">Password
+                {mode === "register" && (
+                  <label className="vendor-field-wide">
+                    Your name
+                    <input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Alex Morgan" />
+                  </label>
+                )}
+                <label className="vendor-field-wide">
+                  Email address
+                  <input required type="email" maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+                </label>
+                <label className="vendor-field-wide account-password-field">
+                  Password
                   <span className="account-password-wrap">
                     <input required type={passwordVisible ? "text" : "password"} minLength={mode === "register" ? 10 : 1} maxLength={72} autoComplete={mode === "register" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === "register" ? "At least 10 characters" : "Your password"} />
                     <button type="button" onClick={() => setPasswordVisible((visible) => !visible)} aria-label={passwordVisible ? "Hide password" : "Show password"} aria-pressed={passwordVisible}>
@@ -362,8 +383,10 @@ export default function AccountPage() {
                     </button>
                   </span>
                 </label>
-                {error && <p className="vendor-alert account-error" role="alert">{error}</p>}
-                <button className="vendor-primary vendor-field-wide" type="submit" disabled={submitting}>{submitting ? "Please wait..." : mode === "register" ? "Create my account" : "Sign in"} <span>→</span></button>
+                {error && !connectionIssue ? <p className="vendor-alert account-error" role="alert">{error}</p> : null}
+                <button className="vendor-primary vendor-field-wide" type="submit" disabled={submitting}>
+                  {submitting ? "Please wait..." : mode === "register" ? "Create my account" : "Sign in"} <span>→</span>
+                </button>
               </form>
               <p className="account-switch">
                 {mode === "register" ? "Already have an account?" : "New to Savor?"}{" "}
@@ -373,7 +396,7 @@ export default function AccountPage() {
               </p>
             </>
           )}
-          {error && user && <p className="vendor-alert account-error" role="alert">{error}</p>}
+          {error && user ? <p className="vendor-alert account-error" role="alert">{error}</p> : null}
         </section>
       </section>
       {user?.role === "CUSTOMER" && (

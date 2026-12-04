@@ -1,10 +1,14 @@
-# Render Blueprint for Winny / Savor
-# Dashboard: New > Blueprint > connect this repo
-# After the first API deploy, confirm NEXT_PUBLIC_API_URL matches the API host.
+# Nest API on Render. Frontend stays on Vercel.
+# Manual form settings (if not using Blueprint):
+#   Build:  npm install && npm run build:api && npm run db:push --workspace savor-api
+#   Start:  npm run start:render --workspace savor-api
+#   Root:   (leave empty — monorepo root)
+# Then set FRONTEND_ORIGIN to your Vercel URL and NEXT_PUBLIC_API_URL on Vercel
+# to https://<this-service>.onrender.com/api
 
 services:
   - type: web
-    name: winny-api
+    name: winnyapp
     runtime: node
     plan: starter
     region: oregon
@@ -12,7 +16,7 @@ services:
     startCommand: npm run start:render --workspace savor-api
     healthCheckPath: /api/stores
     disk:
-      name: winny-api-data
+      name: winnyapp-data
       mountPath: /var/data
       sizeGB: 1
     envVars:
@@ -26,16 +30,11 @@ services:
         value: file:/var/data/savor.db
       - key: JWT_SECRET
         generateValue: true
+      # Paste your Vercel site origin, e.g. https://winnyapp.vercel.app
       - key: FRONTEND_ORIGIN
-        fromService:
-          name: winny-web
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
       - key: PUBLIC_FRONTEND_URL
-        fromService:
-          name: winny-web
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
@@ -58,19 +57,3 @@ services:
         sync: false
       - key: FLUTTERWAVE_WEBHOOK_SECRET_HASH
         sync: false
-
-  - type: web
-    name: winny-web
-    runtime: node
-    plan: starter
-    region: oregon
-    buildCommand: npm install && npm run build
-    startCommand: npm start
-    envVars:
-      - key: NODE_VERSION
-        value: "20"
-      - key: NODE_ENV
-        value: production
-      # Baked in at build time. Change if you rename the API service.
-      - key: NEXT_PUBLIC_API_URL
-        value: https://winny-api.onrender.com/api

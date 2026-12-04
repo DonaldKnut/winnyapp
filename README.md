@@ -288,25 +288,53 @@ deployment. Uploaded menu images are stored in `backend\uploads`; production
 deployments should mount persistent storage at that path or replace local
 uploads with a managed object-storage service.
 
-## Deploy on Render
+## Deploy the API on Render
 
-This repo includes a Render Blueprint at `render.yaml` that creates:
+The Next.js frontend can stay on Vercel. Render should host the Nest API only.
+Do **not** use `npm run build` / `npm run start` on Render — those start Next.js.
 
-- `winny-api` — NestJS API with a 1 GB disk for SQLite at `/var/data/savor.db`
-- `winny-web` — Next.js frontend pointed at `https://winny-api.onrender.com/api`
+### Manual web service form
 
-1. Push this repository to GitHub.
-2. In the [Render dashboard](https://dashboard.render.com/), choose **New > Blueprint**
-   and connect the repo.
-3. Apply the Blueprint (Starter plan is required for the API disk).
-4. In `winny-api`, set the `sync: false` secrets you need (`SMTP_*`,
-   `CONTACT_EMAIL`, `OPENAI_API_KEY`, payment keys, and so on).
-5. Confirm `FRONTEND_ORIGIN` / `PUBLIC_FRONTEND_URL` resolve to the web service
-   URL, and that `NEXT_PUBLIC_API_URL` matches the live API host (rebuild the
-   web service if you rename the API service).
-6. After the first successful API deploy, open the web URL and sign up. Webhooks
-   for Paystack/Flutterwave should use
-   `https://winny-api.onrender.com/api/payments/webhooks/...`.
+| Field | Value |
+| --- | --- |
+| Name | `winnyapp` (URL becomes `https://winnyapp.onrender.com`) |
+| Language | Node |
+| Branch | `main` |
+| Region | Oregon |
+| Root Directory | leave empty |
+| Build Command | `npm install && npm run build:api && npm run db:push --workspace savor-api` |
+| Start Command | `npm run start:render --workspace savor-api` |
+| Plan | Starter ($7) — needed for a persistent disk |
+
+### Required environment variables on Render
+
+| Key | Value |
+| --- | --- |
+| `NODE_VERSION` | `20` |
+| `NODE_ENV` | `production` |
+| `PORT` | `10000` |
+| `DATABASE_URL` | `file:/var/data/savor.db` |
+| `JWT_SECRET` | random string, 32+ characters |
+| `FRONTEND_ORIGIN` | your Vercel origin, e.g. `https://your-app.vercel.app` |
+| `PUBLIC_FRONTEND_URL` | same as `FRONTEND_ORIGIN` |
+
+Also add SMTP / payment / OpenAI keys when you need those features.
+
+### Persistent disk
+
+Add a disk mounted at `/var/data` (1 GB is enough) so SQLite survives redeploys.
+
+### Wire Vercel to the API
+
+In the Vercel project → Settings → Environment Variables:
+
+```text
+NEXT_PUBLIC_API_URL=https://winnyapp.onrender.com/api
+```
+
+Redeploy the Vercel frontend after setting it. `NEXT_PUBLIC_*` values are baked in at build time.
+
+Or use the Blueprint in `render.yaml` (**New → Blueprint**) which creates the same API service.
 
 Local production-style API start (after `npm run build:api`):
 
